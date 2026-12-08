@@ -209,12 +209,27 @@ class GooglePlacesService:
         client = await self._get_client()
         headers = {"User-Agent": "WTW-Business-Research/1.0 (https://wtw-project.onrender.com)"}
         results: List[PlaceResult] = []
-        seen_ids = set()
+        seen_by_id: Dict[str, PlaceResult] = {}
 
         def add_result(item: PlaceResult) -> None:
-            if item.place_id and item.place_id not in seen_ids and item.name:
-                seen_ids.add(item.place_id)
+            if not item.place_id or not item.name:
+                return
+            existing = seen_by_id.get(item.place_id)
+            if existing is None:
+                seen_by_id[item.place_id] = item
                 results.append(item)
+            else:
+                # Merge richer details (phone, website, email, hours, address) from Overpass/Nominatim
+                if not existing.website and item.website:
+                    existing.website = item.website
+                if not existing.phone and item.phone:
+                    existing.phone = item.phone
+                if not existing.email and item.email:
+                    existing.email = item.email
+                if not existing.opening_hours and item.opening_hours:
+                    existing.opening_hours = item.opening_hours
+                if len(item.formatted_address or "") > len(existing.formatted_address or ""):
+                    existing.formatted_address = item.formatted_address
 
         # 1. Direct Photon + Nominatim search (strip " in " for better geocoder matching)
         search_q = query.replace(" in ", " ") if " in " in query else query
