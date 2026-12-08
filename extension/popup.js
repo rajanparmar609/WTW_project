@@ -897,10 +897,10 @@ async function loadResultsSummary() {
           const ratingText = place.rating != null
             ? `★ ${place.rating} (${place.reviews_count || 0} reviews)`
             : place.verification_status === 'verified'
-              ? '★★★★★ (Verified)'
+              ? 'No rating (Verified)'
               : place.verification_status === 'partial'
-                ? '★★★☆☆ (Partial)'
-                : '★☆☆☆☆ (Bad - Unverified)';
+                ? 'No rating (Partial)'
+                : 'Not rated';
           const addressText = place.formatted_address || place.address || 'Not available';
           const rawPhone = place.phone || (place.phone_numbers && place.phone_numbers[0]) || '';
           const singlePhone = rawPhone ? String(rawPhone).split(/[;,]/)[0].trim() : '';

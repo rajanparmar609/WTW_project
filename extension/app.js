@@ -134,9 +134,9 @@ function formatRating(place) {
   if (place.rating != null) {
     return `${place.rating} ★`;
   }
-  if (place.verification_status === 'verified') return '★★★★★ (Verified)';
-  if (place.verification_status === 'partial') return '★★★☆☆ (Partial)';
-  return '★☆☆☆☆ (Bad - Unverified)';
+  if (place.verification_status === 'verified') return 'No rating (Verified)';
+  if (place.verification_status === 'partial') return 'No rating (Partial)';
+  return 'Not rated';
 }
 
 function renderTable() {

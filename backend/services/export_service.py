@@ -163,11 +163,11 @@ class ExportService:
         if business.rating is not None:
             rating_display = f"{business.rating} ★"
         elif ver_status == "verified":
-            rating_display = "★★★★★ (Verified)"
+            rating_display = "No rating (Verified)"
         elif ver_status == "partial":
-            rating_display = "★★★☆☆ (Partial)"
+            rating_display = "No rating (Partial)"
         else:
-            rating_display = "★☆☆☆☆ (Bad - Unverified)"
+            rating_display = "Not rated"
 
         raw_phone = business.phone or (business.phone_numbers[0] if business.phone_numbers else "")
         primary_phone = raw_phone.split(";")[0].split(",")[0].strip() if raw_phone else "Not available"
