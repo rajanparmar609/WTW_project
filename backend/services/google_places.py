@@ -311,7 +311,7 @@ class GooglePlacesService:
                 "preschool": ('["amenity"~"kindergarten|childcare|school"]', f"{kw_flex}|kindergarten|play[\\\\s\\\\-]*school|nursery|montessori"),
                 "play school": ('["amenity"~"kindergarten|childcare|school"]', f"{kw_flex}|kindergarten|pre[\\\\s\\\\-]*school|nursery|montessori"),
             }
-            if results and kw_lower not in osm_tag_map:
+            if len(results) >= 10 and kw_lower not in osm_tag_map:
                 return results[:max_results]
             try:
                 loc_lat, loc_lon, bbox = await self._geocode_location(client, location_str, headers)
