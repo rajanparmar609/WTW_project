@@ -216,11 +216,12 @@ class GooglePlacesService:
                 seen_ids.add(item.place_id)
                 results.append(item)
 
-        # 1. Direct Photon + Nominatim search (works well for specific place names or "keyword in city")
+        # 1. Direct Photon + Nominatim search (strip " in " for better geocoder matching)
+        search_q = query.replace(" in ", " ") if " in " in query else query
         try:
             ph_resp = await client.get(
                 "https://photon.komoot.io/api/",
-                params={"q": query, "limit": min(max_results, 20)},
+                params={"q": search_q, "limit": min(max_results, 20)},
                 headers=headers,
                 timeout=10.0,
             )
@@ -258,7 +259,7 @@ class GooglePlacesService:
                 resp = await client.get(
                     "https://nominatim.openstreetmap.org/search",
                     params={
-                        "q": query,
+                        "q": search_q,
                         "format": "jsonv2",
                         "addressdetails": 1,
                         "extratags": 1,
@@ -297,9 +298,12 @@ class GooglePlacesService:
         # 2. If query is "<keyword> in <location>" and we need category/more places, use Overpass API
         # Skip heavy Overpass scan when Nominatim already found a specific place/area (not a category)
         if " in " in query and len(results) < max_results:
+            import re
             keyword, location_str = [p.strip() for p in query.split(" in ", 1)]
             kw_lower = keyword.lower().replace('"', "").strip()
-            kw_flex = r"[\s\-]*".join(kw_lower.split())
+            kw_clean = re.sub(r"['’]s\b", "", kw_lower)
+            kw_clean = re.sub(r"[^\w\s]", " ", kw_clean)
+            kw_flex = r"[\s\-']*".join(kw_clean.split())
             osm_tag_map = {
                 "restaurant": ('["amenity"~"restaurant|cafe|fast_food"]', kw_flex),
                 "hotel": ('["tourism"~"hotel|guest_house|motel|hostel"]', kw_flex),
