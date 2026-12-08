@@ -165,6 +165,24 @@ class GooglePlacesService:
             "jaipur": ("26.9124", "75.7873"),
         }
 
+        # 0. Try Geoapify Geocoding API if configured (fast & cloud-friendly)
+        geo_key = settings.GEOAPIFY_API_KEY
+        if geo_key:
+            try:
+                g_resp = await client.get(
+                    "https://api.geoapify.com/v1/geocode/search",
+                    params={"text": location_str, "limit": 1, "apiKey": geo_key},
+                    timeout=10.0,
+                )
+                if g_resp.is_success:
+                    feats = g_resp.json().get("features") or []
+                    if feats:
+                        coords = feats[0].get("geometry", {}).get("coordinates", [])
+                        if len(coords) >= 2:
+                            return str(coords[1]), str(coords[0]), feats[0].get("bbox")
+            except Exception as e:
+                logger.warning(f"Geoapify geocode failed for '{location_str}': {e}")
+
         # 1. Try Photon (OSM geocoder, cloud-friendly)
         try:
             ph_resp = await client.get(
@@ -231,8 +249,103 @@ class GooglePlacesService:
                 if len(item.formatted_address or "") > len(existing.formatted_address or ""):
                     existing.formatted_address = item.formatted_address
 
-        # 1. Direct Photon + Nominatim search (strip " in " for better geocoder matching)
+        # 1. Direct Geoapify + Photon + Nominatim search (strip " in " for better geocoder matching)
         search_q = query.replace(" in ", " ") if " in " in query else query
+        geo_key = settings.GEOAPIFY_API_KEY
+        geoapify_cat_map = {
+            "restaurant": "catering.restaurant,catering.cafe,catering.fast_food",
+            "hotel": "accommodation.hotel,accommodation.guest_house,accommodation.motel",
+            "hospital": "healthcare.hospital,healthcare.clinic_or_praxis,healthcare.pharmacy",
+            "education": "education.school,education.college,education.university,education.kindergarten",
+            "real estate": "office.estate_agent",
+            "computer shop": "commercial.elektronics",
+            "pre school": "education.kindergarten,childcare",
+            "preschool": "education.kindergarten,childcare",
+            "play school": "education.kindergarten,childcare",
+        }
+
+        if geo_key and " in " in query:
+            kw_part, loc_part = [p.strip() for p in query.split(" in ", 1)]
+            kw_cat = geoapify_cat_map.get(kw_part.lower())
+            if kw_cat:
+                g_lat, g_lon, _ = await self._geocode_location(client, loc_part, headers)
+                if g_lat and g_lon:
+                    try:
+                        gp_resp = await client.get(
+                            "https://api.geoapify.com/v2/places",
+                            params={
+                                "categories": kw_cat,
+                                "filter": f"circle:{g_lon},{g_lat},10000",
+                                "limit": min(max_results, 100),
+                                "apiKey": geo_key,
+                            },
+                            timeout=15.0,
+                        )
+                        if gp_resp.is_success:
+                            for feat in gp_resp.json().get("features") or []:
+                                props = feat.get("properties") or {}
+                                raw = (props.get("datasource") or {}).get("raw") or {}
+                                contact = props.get("contact") or {}
+                                name = props.get("name") or raw.get("name")
+                                if not name:
+                                    continue
+                                osm_id = raw.get("osm_id") or props.get("place_id")
+                                osm_t = raw.get("osm_type") or "node"
+                                hours = props.get("opening_hours") or raw.get("opening_hours")
+                                cats = props.get("categories") or []
+                                add_result(
+                                    PlaceResult(
+                                        place_id=f"osm_{osm_t}_{osm_id}",
+                                        name=name,
+                                        formatted_address=props.get("formatted") or "",
+                                        location={"lat": float(props.get("lat", 0)), "lng": float(props.get("lon", 0))},
+                                        types=[cats[-1]] if cats else [],
+                                        business_status="OPERATIONAL",
+                                        website=props.get("website") or raw.get("website") or raw.get("contact:website"),
+                                        phone=contact.get("phone") or raw.get("phone") or raw.get("contact:phone"),
+                                        email=contact.get("email") or raw.get("email") or raw.get("contact:email"),
+                                        opening_hours={"osm_text": hours} if hours else None,
+                                        raw_data=feat,
+                                    )
+                                )
+                    except Exception as e:
+                        logger.warning(f"Geoapify places search failed for '{query}': {e}")
+            else:
+                try:
+                    gg_resp = await client.get(
+                        "https://api.geoapify.com/v1/geocode/search",
+                        params={"text": search_q, "limit": min(max_results, 20), "apiKey": geo_key},
+                        timeout=10.0,
+                    )
+                    if gg_resp.is_success:
+                        for feat in gg_resp.json().get("features") or []:
+                            props = feat.get("properties") or {}
+                            raw = (props.get("datasource") or {}).get("raw") or {}
+                            contact = props.get("contact") or {}
+                            name = props.get("name") or props.get("address_line1")
+                            if not name:
+                                continue
+                            osm_id = raw.get("osm_id") or props.get("place_id")
+                            osm_t = raw.get("osm_type") or "node"
+                            hours = props.get("opening_hours") or raw.get("opening_hours")
+                            add_result(
+                                PlaceResult(
+                                    place_id=f"osm_{osm_t}_{osm_id}",
+                                    name=name,
+                                    formatted_address=props.get("formatted") or "",
+                                    location={"lat": float(props.get("lat", 0)), "lng": float(props.get("lon", 0))},
+                                    types=[props.get("result_type")] if props.get("result_type") else [],
+                                    business_status="OPERATIONAL",
+                                    website=props.get("website") or raw.get("website"),
+                                    phone=contact.get("phone") or raw.get("phone"),
+                                    email=contact.get("email") or raw.get("email"),
+                                    opening_hours={"osm_text": hours} if hours else None,
+                                    raw_data=feat,
+                                )
+                            )
+                except Exception as e:
+                    logger.warning(f"Geoapify text search failed for '{query}': {e}")
+
         try:
             ph_resp = await client.get(
                 "https://photon.komoot.io/api/",

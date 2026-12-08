@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     GOOGLE_PLACES_API_KEY: Optional[str] = Field(default=None, alias="GOOGLE_PLACES_API_KEY")
     USE_GOOGLE_PLACES_NEW: bool = True
 
+    # Geoapify Free Places & Geocoding API
+    GEOAPIFY_API_KEY: Optional[str] = Field(default=None, alias="GEOAPIFY_API_KEY")
+
     # Search Settings
     DEFAULT_DELAY_BETWEEN_REQUESTS: float = 2.0
     DEFAULT_MAX_WEBSITES_PER_JOB: int = 50
