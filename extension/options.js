@@ -11,7 +11,7 @@ let connectionCheckInProgress = false;
 // Default settings
 const DEFAULT_SETTINGS = {
   // General
-  apiUrl: 'http://127.0.0.1:8000/api/v1',
+  apiUrl: 'https://wtw-project.onrender.com/api/v1',
   defaultDelay: 2,
   defaultMaxWebsites: 50,
   defaultTimeout: 30,

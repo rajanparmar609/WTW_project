@@ -2,7 +2,7 @@
  * Business Research Assistant - Side Panel Logic
  */
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'https://wtw-project.onrender.com/api/v1';
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
