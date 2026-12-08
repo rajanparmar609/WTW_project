@@ -255,9 +255,12 @@ class GooglePlacesService:
                         props.get("postcode"),
                         props.get("country"),
                     ]
+                    osm_t = {"N": "node", "W": "way", "R": "relation"}.get(
+                        str(props.get("osm_type", "n")).upper(), str(props.get("osm_type", "node")).lower()
+                    )
                     add_result(
                         PlaceResult(
-                            place_id=f"osm_{props.get('osm_type', 'n')}_{props.get('osm_id', name)}",
+                            place_id=f"osm_{osm_t}_{props.get('osm_id', name)}",
                             name=name,
                             formatted_address=", ".join(str(p) for p in addr_parts if p),
                             location={"lat": float(coords[1]), "lng": float(coords[0])},
@@ -289,9 +292,12 @@ class GooglePlacesService:
                         name = row.get("name") or row.get("display_name", "").split(",")[0].strip()
                         place_type = row.get("type") or row.get("category") or ""
                         osm_hours = extratags.get("opening_hours")
+                        osm_t = {"N": "node", "W": "way", "R": "relation"}.get(
+                            str(row.get("osm_type", "n")).upper(), str(row.get("osm_type", "node")).lower()
+                        )
                         add_result(
                             PlaceResult(
-                                place_id=f"osm_{row.get('osm_type', 'n')}_{row.get('osm_id', row.get('place_id'))}",
+                                place_id=f"osm_{osm_t}_{row.get('osm_id', row.get('place_id'))}",
                                 name=name,
                                 formatted_address=row.get("display_name", ""),
                                 location={
