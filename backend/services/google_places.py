@@ -146,10 +146,68 @@ class GooglePlacesService:
         places = response.get("places", [])
         return [self._parse_place(place) for place in places]
 
+    async def _geocode_location(self, client: httpx.AsyncClient, location_str: str, headers: Dict[str, str]):
+        """Geocode a city/area name using Photon, Nominatim, or built-in fallback."""
+        known_cities = {
+            "ahmedabad": ("23.0225", "72.5714"),
+            "surat": ("21.1702", "72.8311"),
+            "mumbai": ("19.0760", "72.8777"),
+            "delhi": ("28.6139", "77.2090"),
+            "new delhi": ("28.6139", "77.2090"),
+            "bangalore": ("12.9716", "77.5946"),
+            "bengaluru": ("12.9716", "77.5946"),
+            "pune": ("18.5204", "73.8567"),
+            "vadodara": ("22.3072", "73.1812"),
+            "rajkot": ("22.3039", "70.8022"),
+            "hyderabad": ("17.3850", "78.4867"),
+            "chennai": ("13.0827", "80.2707"),
+            "kolkata": ("22.5726", "88.3639"),
+            "jaipur": ("26.9124", "75.7873"),
+        }
+
+        # 1. Try Photon (OSM geocoder, cloud-friendly)
+        try:
+            ph_resp = await client.get(
+                "https://photon.komoot.io/api/",
+                params={"q": location_str, "limit": 1},
+                headers=headers,
+                timeout=10.0,
+            )
+            if ph_resp.is_success:
+                feats = ph_resp.json().get("features") or []
+                if feats:
+                    coords = feats[0].get("geometry", {}).get("coordinates", [])
+                    if len(coords) >= 2:
+                        return str(coords[1]), str(coords[0]), None
+        except Exception as e:
+            logger.warning(f"Photon geocode failed for '{location_str}': {e}")
+
+        # 2. Try Nominatim
+        try:
+            loc_resp = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": location_str, "format": "jsonv2", "limit": 1},
+                headers=headers,
+                timeout=10.0,
+            )
+            if loc_resp.is_success:
+                loc_data = loc_resp.json()
+                if loc_data:
+                    return loc_data[0].get("lat"), loc_data[0].get("lon"), loc_data[0].get("boundingbox")
+        except Exception as e:
+            logger.warning(f"Nominatim geocode failed for '{location_str}': {e}")
+
+        # 3. Fallback for major cities
+        key = location_str.lower().strip()
+        if key in known_cities:
+            lat, lon = known_cities[key]
+            return lat, lon, None
+        return None, None, None
+
     async def _osm_text_search(self, query: str, max_results: int = 20) -> List[PlaceResult]:
-        """Free place search fallback using OpenStreetMap (Nominatim + Overpass API)."""
+        """Free place search fallback using OpenStreetMap (Photon + Nominatim + Overpass API)."""
         client = await self._get_client()
-        headers = {"User-Agent": settings.USER_AGENT}
+        headers = {"User-Agent": "WTW-Business-Research/1.0 (https://wtw-project.onrender.com)"}
         results: List[PlaceResult] = []
         seen_ids = set()
 
@@ -158,45 +216,83 @@ class GooglePlacesService:
                 seen_ids.add(item.place_id)
                 results.append(item)
 
-        # 1. Direct Nominatim search (works well for specific place names or "keyword in city")
+        # 1. Direct Photon + Nominatim search (works well for specific place names or "keyword in city")
         try:
-            resp = await client.get(
-                "https://nominatim.openstreetmap.org/search",
-                params={
-                    "q": query,
-                    "format": "jsonv2",
-                    "addressdetails": 1,
-                    "extratags": 1,
-                    "limit": min(max_results, 20),
-                },
+            ph_resp = await client.get(
+                "https://photon.komoot.io/api/",
+                params={"q": query, "limit": min(max_results, 20)},
                 headers=headers,
+                timeout=10.0,
             )
-            if resp.is_success:
-                for row in resp.json():
-                    extratags = row.get("extratags") or {}
-                    name = row.get("name") or row.get("display_name", "").split(",")[0].strip()
-                    place_type = row.get("type") or row.get("category") or ""
-                    osm_hours = extratags.get("opening_hours")
+            if ph_resp.is_success:
+                for feat in ph_resp.json().get("features") or []:
+                    props = feat.get("properties") or {}
+                    coords = feat.get("geometry", {}).get("coordinates", [])
+                    name = props.get("name")
+                    if not name or len(coords) < 2:
+                        continue
+                    addr_parts = [
+                        props.get("housenumber"),
+                        props.get("street"),
+                        props.get("district") or props.get("city") or props.get("county"),
+                        props.get("state"),
+                        props.get("postcode"),
+                        props.get("country"),
+                    ]
                     add_result(
                         PlaceResult(
-                            place_id=f"osm_{row.get('osm_type', 'n')}_{row.get('osm_id', row.get('place_id'))}",
+                            place_id=f"osm_{props.get('osm_type', 'n')}_{props.get('osm_id', name)}",
                             name=name,
-                            formatted_address=row.get("display_name", ""),
-                            location={
-                                "lat": float(row.get("lat", 0)),
-                                "lng": float(row.get("lon", 0)),
-                            },
-                            types=[place_type] if place_type else [],
+                            formatted_address=", ".join(str(p) for p in addr_parts if p),
+                            location={"lat": float(coords[1]), "lng": float(coords[0])},
+                            types=[props.get("osm_value")] if props.get("osm_value") else [],
                             business_status="OPERATIONAL",
-                            website=extratags.get("website") or extratags.get("contact:website") or extratags.get("url"),
-                            phone=extratags.get("phone") or extratags.get("contact:phone") or extratags.get("mobile"),
-                            email=extratags.get("email") or extratags.get("contact:email"),
-                            opening_hours={"osm_text": osm_hours} if osm_hours else None,
-                            raw_data=row,
+                            raw_data=feat,
                         )
                     )
         except Exception as e:
-            logger.warning(f"Nominatim search failed for '{query}': {e}")
+            logger.warning(f"Photon search failed for '{query}': {e}")
+
+        if len(results) < 5:
+            try:
+                resp = await client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={
+                        "q": query,
+                        "format": "jsonv2",
+                        "addressdetails": 1,
+                        "extratags": 1,
+                        "limit": min(max_results, 20),
+                    },
+                    headers=headers,
+                    timeout=10.0,
+                )
+                if resp.is_success:
+                    for row in resp.json():
+                        extratags = row.get("extratags") or {}
+                        name = row.get("name") or row.get("display_name", "").split(",")[0].strip()
+                        place_type = row.get("type") or row.get("category") or ""
+                        osm_hours = extratags.get("opening_hours")
+                        add_result(
+                            PlaceResult(
+                                place_id=f"osm_{row.get('osm_type', 'n')}_{row.get('osm_id', row.get('place_id'))}",
+                                name=name,
+                                formatted_address=row.get("display_name", ""),
+                                location={
+                                    "lat": float(row.get("lat", 0)),
+                                    "lng": float(row.get("lon", 0)),
+                                },
+                                types=[place_type] if place_type else [],
+                                business_status="OPERATIONAL",
+                                website=extratags.get("website") or extratags.get("contact:website") or extratags.get("url"),
+                                phone=extratags.get("phone") or extratags.get("contact:phone") or extratags.get("mobile"),
+                                email=extratags.get("email") or extratags.get("contact:email"),
+                                opening_hours={"osm_text": osm_hours} if osm_hours else None,
+                                raw_data=row,
+                            )
+                        )
+            except Exception as e:
+                logger.warning(f"Nominatim search failed for '{query}': {e}")
 
         # 2. If query is "<keyword> in <location>" and we need category/more places, use Overpass API
         # Skip heavy Overpass scan when Nominatim already found a specific place/area (not a category)
@@ -218,16 +314,8 @@ class GooglePlacesService:
             if results and kw_lower not in osm_tag_map:
                 return results[:max_results]
             try:
-                loc_resp = await client.get(
-                    "https://nominatim.openstreetmap.org/search",
-                    params={"q": location_str, "format": "jsonv2", "limit": 1},
-                    headers=headers,
-                )
-                loc_data = loc_resp.json() if loc_resp.is_success else []
-                if loc_data:
-                    loc_lat = loc_data[0].get("lat")
-                    loc_lon = loc_data[0].get("lon")
-                    bbox = loc_data[0].get("boundingbox")  # [south, north, west, east]
+                loc_lat, loc_lon, bbox = await self._geocode_location(client, location_str, headers)
+                if loc_lat or bbox:
                     area_filter = None
                     if loc_lat and loc_lon:
                         # 10km radius around the target place/city to collect up to ~100 places
@@ -256,6 +344,7 @@ class GooglePlacesService:
                         for ov_url in (
                             "https://overpass-api.de/api/interpreter",
                             "https://overpass.kumi.systems/api/interpreter",
+                            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
                         ):
                             try:
                                 ov_resp = await client.post(
