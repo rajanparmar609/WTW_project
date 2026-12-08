@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Research Extractor</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-dot"></span>
+        <h1>Business Research Extractor</h1>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-full-map" class="btn btn-outline btn-sm">Whole Area Map</button>
+        <button id="btn-refs" class="btn btn-outline btn-sm">References &amp; Help</button>
+        <span id="conn-badge" class="badge badge-warn">Connecting...</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-card">
+          <div class="status-line">
+            <span id="sidebar-status-dot" class="status-dot"></span>
+            <span id="sidebar-status-text">Ready</span>
+          </div>
+          <div id="sidebar-substatus" class="substatus">Add keywords and locations, then click Start Extracting.</div>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="section-label">KEYWORDS</label>
+          <div class="input-row">
+            <input type="text" id="kw-input" placeholder="e.g. Pre School, Restaurant">
+            <button id="btn-add-kw" class="btn btn-primary btn-sm">Add</button>
+          </div>
+          <div id="kw-tags" class="tags-wrap"></div>
+          <div class="quick-wrap">
+            <button class="chip" data-kw="Pre School">Pre School</button>
+            <button class="chip" data-kw="Restaurant">Restaurant</button>
+            <button class="chip" data-kw="Hospital">Hospital</button>
+            <button class="chip" data-kw="Real Estate">Real Estate</button>
+            <button class="chip" data-kw="Computer Shop">Computer Shop</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="section-label">LOCATIONS</label>
+          <div class="input-row">
+            <input type="text" id="loc-input" placeholder="e.g. Ahmedabad, Surat">
+            <button id="btn-add-loc" class="btn btn-primary btn-sm">Add</button>
+          </div>
+          <div id="loc-tags" class="tags-wrap"></div>
+          <div class="quick-wrap">
+            <button class="chip" data-loc="Ahmedabad">Ahmedabad</button>
+            <button class="chip" data-loc="Surat">Surat</button>
+            <button class="chip" data-loc="Mumbai">Mumbai</button>
+            <button class="chip" data-loc="Delhi">Delhi</button>
+            <button class="chip" data-loc="Bangalore">Bangalore</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="section-label">OPTIONS</label>
+          <label class="check-row"><input type="checkbox" id="opt-fast"> <span>Fast Mode (skip slow website crawl)</span></label>
+          <label class="check-row"><input type="checkbox" id="opt-email" checked> <span>Extract Email</span></label>
+          <label class="check-row"><input type="checkbox" id="opt-phone" checked> <span>Extract Phone</span></label>
+          <label class="check-row"><input type="checkbox" id="opt-latlng" checked> <span>Extract Lat &amp; Lng</span></label>
+          <div class="num-grid">
+            <div>
+              <label for="opt-delay">Delay (sec)</label>
+              <input type="number" id="opt-delay" value="1" min="0" max="10" step="0.5">
+            </div>
+            <div>
+              <label for="opt-max">Max Websites</label>
+              <input type="number" id="opt-max" value="100" min="1" max="500">
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Table Area -->
+      <main class="main-panel">
+        <div class="toolbar">
+          <div class="results-counter">
+            <div id="results-count" class="count-num">0</div>
+            <div class="count-label">RESULTS FOUND</div>
+          </div>
+          <div id="process-banner" class="process-banner hidden"></div>
+          <div class="toolbar-actions">
+            <button id="btn-clear" class="btn btn-outline">Clear Data</button>
+            <button id="btn-csv" class="btn btn-green" disabled>Download CSV</button>
+            <button id="btn-excel" class="btn btn-blue" disabled>Download Excel</button>
+            <button id="btn-start" class="btn btn-green-solid">Start Extracting</button>
+          </div>
+        </div>
+
+        <div class="search-bar-wrap search-bar-grid">
+          <input type="text" id="table-filter" placeholder="Search in results (name, address, phone, email, website)...">
+          <div class="origin-wrap">
+            <input type="text" id="origin-input" placeholder="Your start/destination (e.g. Satellite, Ahmedabad) for distance">
+            <button id="btn-calc-dist" class="btn btn-primary btn-sm">Set Origin</button>
+          </div>
+        </div>
+
+        <div class="content-split">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Keyword</th>
+                  <th>Location</th>
+                  <th>Company Name</th>
+                  <th>Category</th>
+                  <th>Website</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Address</th>
+                  <th>Distance</th>
+                  <th>Rating</th>
+                  <th>Reviews</th>
+                  <th>Hours</th>
+                  <th>Map &amp; Directions</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <tr>
+                  <td colspan="14" class="empty-cell">No results yet. Add keywords and locations on the left and click Start Extracting.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside id="map-panel" class="map-panel hidden">
+            <div class="map-panel-header">
+              <div>
+                <div id="map-place-title" class="map-place-title">Place Location</div>
+                <div id="map-place-addr" class="map-place-addr"></div>
+              </div>
+              <div class="map-panel-actions">
+                <a id="map-external-link" href="#" target="_blank" class="btn btn-blue btn-sm">Open in Google Maps</a>
+                <button id="btn-close-map" class="btn btn-outline btn-sm">×</button>
+              </div>
+            </div>
+            <iframe id="map-frame" class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- References & Help Modal -->
+  <div id="refs-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>References &amp; Application Guide</h2>
+        <button id="btn-close-refs" class="btn btn-outline btn-sm">×</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>How to use:</strong></p>
+        <ul>
+          <li>Add one or more <strong>Keywords</strong> (e.g. <em>Pre School</em>, <em>Hospital</em>, <em>Restaurant</em>) and <strong>Locations</strong> (e.g. <em>Ahmedabad</em>, <em>Surat</em>), then click <strong>Start Extracting</strong>.</li>
+          <li>Use <strong>Set Origin</strong> above the table to enter your starting place or destination — the <strong>Distance</strong> column shows how far each place is (in km), and <strong>Directions</strong> opens the route between both places on Google Maps.</li>
+          <li>Click <strong>Whole Area Map</strong> to view all matching places in the searched area on Google Maps, or <strong>Show Map</strong> on any row to inspect that place.</li>
+          <li>Click <strong>Download CSV</strong> or <strong>Download Excel</strong> to export all extracted details.</li>
+        </ul>
+        <p><strong>Data Sources &amp; References:</strong></p>
+        <ul>
+          <li><a href="https://www.openstreetmap.org/" target="_blank">OpenStreetMap (Nominatim &amp; Overpass API)</a> — Free place discovery (no API key or billing required).</li>
+          <li><a href="https://maps.google.com/" target="_blank">Google Maps</a> — Interactive map preview, directions, and place verification links.</li>
+          <li><a href="https://developers.google.com/maps/documentation/places/web-service/op-overview" target="_blank">Google Places API (New)</a> — Optional enhanced data when configured in <code>.env</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

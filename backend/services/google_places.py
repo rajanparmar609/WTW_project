@@ -1,0 +1,494 @@
+"""Google Places API service (New Places API)."""
+
+import asyncio
+import json
+import logging
+from typing import Optional, List, Dict, Any
+from dataclasses import dataclass
+import httpx
+from backend.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class PlaceResult:
+    """Normalized place result."""
+    place_id: str
+    name: str
+    formatted_address: str
+    location: Dict[str, float]  # lat, lng
+    rating: Optional[float] = None
+    user_ratings_total: Optional[int] = None
+    types: List[str] = None
+    business_status: Optional[str] = None
+    price_level: Optional[int] = None
+    website: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    opening_hours: Optional[Dict] = None
+    photos: List[Dict] = None
+    raw_data: Dict = None
+
+
+class GooglePlacesService:
+    """Service for interacting with Google Places API (New)."""
+
+    BASE_URL = "https://places.googleapis.com/v1"
+
+    def __init__(self, api_key: Optional[str] = None):
+        self.api_key = api_key or settings.GOOGLE_PLACES_API_KEY or settings.GOOGLE_MAPS_API_KEY
+        self.client: Optional[httpx.AsyncClient] = None
+
+        if not self.api_key:
+            logger.warning("Google Places API key not configured")
+
+    async def _get_client(self) -> httpx.AsyncClient:
+        """Get or create HTTP client."""
+        if self.client is None or self.client.is_closed:
+            self.client = httpx.AsyncClient(
+                timeout=httpx.Timeout(settings.REQUEST_TIMEOUT),
+                limits=httpx.Limits(max_connections=settings.DEFAULT_MAX_CONCURRENT_REQUESTS),
+            )
+        return self.client
+
+    async def close(self):
+        """Close HTTP client."""
+        if self.client and not self.client.is_closed:
+            await self.client.aclose()
+
+    def _get_headers(self, field_mask: str) -> Dict[str, str]:
+        """Get request headers with field mask."""
+        return {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": self.api_key,
+            "X-Goog-FieldMask": field_mask,
+        }
+
+    async def _make_request(
+        self,
+        method: str,
+        endpoint: str,
+        data: Optional[Dict] = None,
+        params: Optional[Dict] = None,
+        field_mask: str = "*",
+    ) -> Dict[str, Any]:
+        """Make HTTP request to Places API."""
+        client = await self._get_client()
+        headers = self._get_headers(field_mask)
+        url = f"{self.BASE_URL}{endpoint}"
+
+        try:
+            response = await client.request(
+                method=method,
+                url=url,
+                json=data,
+                params=params,
+                headers=headers,
+            )
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as e:
+            logger.error(f"Places API error: {e.response.status_code} - {e.response.text}")
+            raise
+        except Exception as e:
+            logger.error(f"Places API request failed: {e}")
+            raise
+
+    async def text_search(
+        self,
+        query: str,
+        location_bias: Optional[Dict] = None,
+        location_restriction: Optional[Dict] = None,
+        max_results: int = 20,
+        language_code: str = "en",
+        region_code: str = "IN",
+    ) -> List[PlaceResult]:
+        """
+        Perform text search for places.
+
+        Args:
+            query: Search query (e.g., "restaurants in Ahmedabad")
+            location_bias: Bias results to a location (lat, lng, radius)
+            location_restriction: Restrict results to a location
+            max_results: Maximum results to return (max 20 per page)
+            language_code: Language code for results
+            region_code: Region code for biasing
+
+        Returns:
+            List of PlaceResult objects
+        """
+        if not self.api_key:
+            logger.info("No Google Places API key configured; using free OpenStreetMap search")
+            return await self._osm_text_search(query=query, max_results=max_results)
+
+        field_mask = (
+            "places.id,places.displayName,places.formattedAddress,places.location,"
+            "places.rating,places.userRatingCount,places.types,places.businessStatus,"
+            "places.priceLevel,places.websiteUri,places.nationalPhoneNumber,"
+            "places.regularOpeningHours,places.photos"
+        )
+
+        data = {
+            "textQuery": query,
+            "maxResultCount": min(max_results, 20),
+            "languageCode": language_code,
+            "regionCode": region_code,
+        }
+
+        if location_bias:
+            data["locationBias"] = location_bias
+        if location_restriction:
+            data["locationRestriction"] = location_restriction
+
+        response = await self._make_request("POST", "/places:searchText", data=data, field_mask=field_mask)
+
+        places = response.get("places", [])
+        return [self._parse_place(place) for place in places]
+
+    async def _osm_text_search(self, query: str, max_results: int = 20) -> List[PlaceResult]:
+        """Free place search fallback using OpenStreetMap (Nominatim + Overpass API)."""
+        client = await self._get_client()
+        headers = {"User-Agent": settings.USER_AGENT}
+        results: List[PlaceResult] = []
+        seen_ids = set()
+
+        def add_result(item: PlaceResult) -> None:
+            if item.place_id and item.place_id not in seen_ids and item.name:
+                seen_ids.add(item.place_id)
+                results.append(item)
+
+        # 1. Direct Nominatim search (works well for specific place names or "keyword in city")
+        try:
+            resp = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "q": query,
+                    "format": "jsonv2",
+                    "addressdetails": 1,
+                    "extratags": 1,
+                    "limit": min(max_results, 20),
+                },
+                headers=headers,
+            )
+            if resp.is_success:
+                for row in resp.json():
+                    extratags = row.get("extratags") or {}
+                    name = row.get("name") or row.get("display_name", "").split(",")[0].strip()
+                    place_type = row.get("type") or row.get("category") or ""
+                    osm_hours = extratags.get("opening_hours")
+                    add_result(
+                        PlaceResult(
+                            place_id=f"osm_{row.get('osm_type', 'n')}_{row.get('osm_id', row.get('place_id'))}",
+                            name=name,
+                            formatted_address=row.get("display_name", ""),
+                            location={
+                                "lat": float(row.get("lat", 0)),
+                                "lng": float(row.get("lon", 0)),
+                            },
+                            types=[place_type] if place_type else [],
+                            business_status="OPERATIONAL",
+                            website=extratags.get("website") or extratags.get("contact:website") or extratags.get("url"),
+                            phone=extratags.get("phone") or extratags.get("contact:phone") or extratags.get("mobile"),
+                            email=extratags.get("email") or extratags.get("contact:email"),
+                            opening_hours={"osm_text": osm_hours} if osm_hours else None,
+                            raw_data=row,
+                        )
+                    )
+        except Exception as e:
+            logger.warning(f"Nominatim search failed for '{query}': {e}")
+
+        # 2. If query is "<keyword> in <location>" and we need category/more places, use Overpass API
+        # Skip heavy Overpass scan when Nominatim already found a specific place/area (not a category)
+        if " in " in query and len(results) < max_results:
+            keyword, location_str = [p.strip() for p in query.split(" in ", 1)]
+            kw_lower = keyword.lower().replace('"', "").strip()
+            kw_flex = r"[\s\-]*".join(kw_lower.split())
+            osm_tag_map = {
+                "restaurant": ('["amenity"~"restaurant|cafe|fast_food"]', kw_flex),
+                "hotel": ('["tourism"~"hotel|guest_house|motel|hostel"]', kw_flex),
+                "hospital": ('["amenity"~"hospital|clinic|doctors|pharmacy"]', kw_flex),
+                "education": ('["amenity"~"school|college|university|library|kindergarten"]', kw_flex),
+                "real estate": ('["office"~"estate_agent|real_estate"]', kw_flex),
+                "computer shop": ('["shop"~"computer|electronics|mobile_phone"]', kw_flex),
+                "pre school": ('["amenity"~"kindergarten|childcare|school"]', f"{kw_flex}|kindergarten|play[\\\\s\\\\-]*school|nursery|montessori"),
+                "preschool": ('["amenity"~"kindergarten|childcare|school"]', f"{kw_flex}|kindergarten|play[\\\\s\\\\-]*school|nursery|montessori"),
+                "play school": ('["amenity"~"kindergarten|childcare|school"]', f"{kw_flex}|kindergarten|pre[\\\\s\\\\-]*school|nursery|montessori"),
+            }
+            if results and kw_lower not in osm_tag_map:
+                return results[:max_results]
+            try:
+                loc_resp = await client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"q": location_str, "format": "jsonv2", "limit": 1},
+                    headers=headers,
+                )
+                loc_data = loc_resp.json() if loc_resp.is_success else []
+                if loc_data:
+                    loc_lat = loc_data[0].get("lat")
+                    loc_lon = loc_data[0].get("lon")
+                    bbox = loc_data[0].get("boundingbox")  # [south, north, west, east]
+                    area_filter = None
+                    if loc_lat and loc_lon:
+                        # 10km radius around the target place/city to collect up to ~100 places
+                        area_filter = f"around:10000,{loc_lat},{loc_lon}"
+                    elif bbox and len(bbox) == 4:
+                        south, north, west, east = bbox
+                        area_filter = f"{south},{west},{north},{east}"
+
+                    if area_filter:
+                        if kw_lower in osm_tag_map:
+                            tag_filter, name_pattern = osm_tag_map[kw_lower]
+                            overpass_query = (
+                                f'[out:json][timeout:15];'
+                                f'(nwr{tag_filter}({area_filter});'
+                                f'nwr["name"~"{name_pattern}",i]({area_filter}););'
+                                f'out center {max_results};'
+                            )
+                        else:
+                            overpass_query = (
+                                f'[out:json][timeout:15];'
+                                f'nwr["name"~"{kw_flex}",i]({area_filter});'
+                                f'out center {max_results};'
+                            )
+
+                        ov_data = None
+                        for ov_url in (
+                            "https://overpass-api.de/api/interpreter",
+                            "https://overpass.kumi.systems/api/interpreter",
+                        ):
+                            try:
+                                ov_resp = await client.post(
+                                    ov_url,
+                                    data={"data": overpass_query},
+                                    headers={**headers, "Accept": "application/json, */*"},
+                                    timeout=12.0,
+                                )
+                                if ov_resp.is_success:
+                                    ov_data = ov_resp.json()
+                                    break
+                            except Exception as ov_err:
+                                logger.warning(f"Overpass mirror {ov_url} failed: {ov_err}")
+
+                        if ov_data:
+                            for el in ov_data.get("elements", []):
+                                tags = el.get("tags") or {}
+                                name = tags.get("name")
+                                if not name:
+                                    continue
+                                center = el.get("center") or {}
+                                lat = el.get("lat", center.get("lat", 0))
+                                lon = el.get("lon", center.get("lon", 0))
+                                addr_parts = [
+                                    tags.get("addr:housenumber"),
+                                    tags.get("addr:street"),
+                                    tags.get("addr:suburb") or tags.get("addr:city") or location_str,
+                                    tags.get("addr:postcode"),
+                                ]
+                                formatted_addr = ", ".join(p for p in addr_parts if p)
+                                ptype = tags.get("amenity") or tags.get("shop") or tags.get("tourism") or tags.get("office") or ""
+                                osm_hours = tags.get("opening_hours")
+                                add_result(
+                                    PlaceResult(
+                                        place_id=f"osm_{el.get('type', 'node')}_{el.get('id')}",
+                                        name=name,
+                                        formatted_address=formatted_addr,
+                                        location={"lat": float(lat), "lng": float(lon)},
+                                        types=[ptype] if ptype else [],
+                                        business_status="OPERATIONAL",
+                                        website=tags.get("website") or tags.get("contact:website") or tags.get("url"),
+                                        phone=tags.get("phone") or tags.get("contact:phone") or tags.get("mobile"),
+                                        email=tags.get("email") or tags.get("contact:email"),
+                                        opening_hours={"osm_text": osm_hours} if osm_hours else None,
+                                        raw_data=el,
+                                    )
+                                )
+                                if len(results) >= max_results:
+                                    break
+            except Exception as e:
+                logger.warning(f"Overpass search failed for '{query}': {e}")
+
+        return results[:max_results]
+
+    async def nearby_search(
+        self,
+        location: Dict[str, float],
+        radius: float = 50000,
+        included_types: Optional[List[str]] = None,
+        excluded_types: Optional[List[str]] = None,
+        max_results: int = 20,
+        language_code: str = "en",
+    ) -> List[PlaceResult]:
+        """
+        Perform nearby search for places.
+
+        Args:
+            location: Center point (lat, lng)
+            radius: Search radius in meters (max 50000)
+            included_types: Place types to include
+            excluded_types: Place types to exclude
+            max_results: Maximum results
+            language_code: Language code
+
+        Returns:
+            List of PlaceResult objects
+        """
+        field_mask = (
+            "places.id,places.displayName,places.formattedAddress,places.location,"
+            "places.rating,places.userRatingCount,places.types,places.businessStatus,"
+            "places.priceLevel,places.websiteUri,places.nationalPhoneNumber,"
+            "places.regularOpeningHours,places.photos"
+        )
+
+        data = {
+            "locationRestriction": {
+                "circle": {
+                    "center": {"latitude": location["lat"], "longitude": location["lng"]},
+                    "radius": min(radius, 50000),
+                }
+            },
+            "maxResultCount": min(max_results, 20),
+            "languageCode": language_code,
+        }
+
+        if included_types:
+            data["includedTypes"] = included_types
+        if excluded_types:
+            data["excludedTypes"] = excluded_types
+
+        response = await self._make_request("POST", "/places:searchNearby", data=data, field_mask=field_mask)
+
+        places = response.get("places", [])
+        return [self._parse_place(place) for place in places]
+
+    async def get_place_details(
+        self,
+        place_id: str,
+        language_code: str = "en",
+    ) -> Optional[PlaceResult]:
+        """
+        Get detailed information for a place.
+
+        Args:
+            place_id: Google Place ID
+            language_code: Language code
+
+        Returns:
+            PlaceResult object or None
+        """
+        field_mask = (
+            "id,displayName,formattedAddress,location,rating,userRatingCount,types,"
+            "businessStatus,priceLevel,websiteUri,nationalPhoneNumber,"
+            "regularOpeningHours,photos,addressComponents,plusCode"
+        )
+
+        params = {"languageCode": language_code}
+
+        response = await self._make_request(
+            "GET",
+            f"/places/{place_id}",
+            params=params,
+            field_mask=field_mask,
+        )
+
+        return self._parse_place(response)
+
+    async def get_place_details_batch(
+        self,
+        place_ids: List[str],
+        language_code: str = "en",
+    ) -> List[PlaceResult]:
+        """
+        Get details for multiple places.
+
+        Note: New Places API doesn't have batch endpoint, so we make concurrent requests.
+        """
+        semaphore = asyncio.Semaphore(settings.DEFAULT_MAX_CONCURRENT_REQUESTS)
+
+        async def fetch_one(pid: str) -> Optional[PlaceResult]:
+            async with semaphore:
+                try:
+                    return await self.get_place_details(pid, language_code)
+                except Exception as e:
+                    logger.error(f"Failed to get details for {pid}: {e}")
+                    return None
+
+        tasks = [fetch_one(pid) for pid in place_ids]
+        results = await asyncio.gather(*tasks)
+        return [r for r in results if r is not None]
+
+    def _parse_place(self, place: Dict) -> PlaceResult:
+        """Parse raw place data into PlaceResult."""
+        location = place.get("location", {})
+        display_name = place.get("displayName", {})
+
+        return PlaceResult(
+            place_id=place.get("id", ""),
+            name=display_name.get("text", "") if isinstance(display_name, dict) else str(display_name),
+            formatted_address=place.get("formattedAddress", ""),
+            location={"lat": location.get("latitude", 0), "lng": location.get("longitude", 0)},
+            rating=place.get("rating"),
+            user_ratings_total=place.get("userRatingCount"),
+            types=place.get("types", []),
+            business_status=place.get("businessStatus"),
+            price_level=place.get("priceLevel"),
+            website=place.get("websiteUri"),
+            phone=place.get("nationalPhoneNumber"),
+            opening_hours=place.get("regularOpeningHours"),
+            photos=place.get("photos", []),
+            raw_data=place,
+        )
+
+    def format_opening_hours(self, hours_data: Optional[Dict]) -> Optional[str]:
+        """Format opening hours for display."""
+        if not hours_data:
+            return None
+
+        if hours_data.get("osm_text"):
+            return hours_data["osm_text"]
+
+        if hours_data.get("weekdayDescriptions"):
+            return "; ".join(hours_data["weekdayDescriptions"])
+
+        periods = hours_data.get("periods", [])
+        if not periods:
+            return None
+
+        day_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        result = []
+
+        for period in periods:
+            open_info = period.get("open", {})
+            close_info = period.get("close", {})
+
+            open_day = open_info.get("day", 0)
+            open_time = open_info.get("hour", 0) * 100 + open_info.get("minute", 0)
+            close_time = close_info.get("hour", 0) * 100 + close_info.get("minute", 0)
+
+            if open_day < 7:
+                day_name = day_names[open_day]
+                open_str = f"{open_time // 100:02d}:{open_time % 100:02d}"
+                close_str = f"{close_time // 100:02d}:{close_time % 100:02d}"
+                result.append(f"{day_name}: {open_str} - {close_str}")
+
+        return "; ".join(result) if result else None
+
+
+# Place type mappings for common categories
+PLACE_TYPE_MAPPINGS = {
+    "restaurant": ["restaurant", "food", "meal_takeaway", "meal_delivery"],
+    "hospital": ["hospital", "health", "doctor", "clinic", "pharmacy"],
+    "education": ["school", "university", "college", "library", "training"],
+    "real_estate": ["real_estate_agency", "property_management"],
+    "computer_shop": ["electronics_store", "computer_store", "mobile_phone_shop"],
+    "retail": ["store", "shopping_mall", "department_store", "supermarket"],
+    "automotive": ["car_dealer", "car_repair", "gas_station", "parking"],
+    "finance": ["bank", "atm", "insurance_agency", "accounting"],
+    "beauty": ["beauty_salon", "hair_care", "spa"],
+    "lodging": ["lodging", "hotel", "motel", "campground"],
+    "tourism": ["tourist_attraction", "museum", "park", "zoo"],
+}
+
+def get_place_types_for_category(category: str) -> List[str]:
+    """Get place types for a business category."""
+    return PLACE_TYPE_MAPPINGS.get(category.lower(), [category.lower()])

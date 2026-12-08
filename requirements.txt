@@ -1,0 +1,35 @@
+# FastAPI and ASGI
+fastapi
+uvicorn[standard]
+
+# Database
+sqlalchemy
+alembic
+
+# Configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# HTTP Client
+httpx
+
+# Web Scraping
+beautifulsoup4
+lxml
+
+# Data Processing
+pandas
+openpyxl
+
+# Utilities
+python-multipart
+email-validator
+
+# Testing
+pytest
+pytest-asyncio
+httpx
+
+# Type hints
+typing-extensions

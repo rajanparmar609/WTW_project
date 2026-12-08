@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Research Assistant - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-container">
+    <!-- Header -->
+    <header class="options-header">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          <path d="M2 12h20"></path>
+          <path d="M12 2a15.3 15.3 0 0 0 4 10 15.3 15.3 0 0 0-4 10 15.3 15.3 0 0 0-4-10 15.3 15.3 0 0 0 4-10z"></path>
+        </svg>
+        <div>
+          <h1>Business Research Assistant</h1>
+          <p class="subtitle">Settings & Configuration</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-back-to-popup" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Back to Extension
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="options-nav">
+      <button class="nav-btn active" data-section="general">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        General
+      </button>
+      <button class="nav-btn" data-section="api">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        API Keys
+      </button>
+      <button class="nav-btn" data-section="extraction">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        Extraction
+      </button>
+      <button class="nav-btn" data-section="website">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        Website Research
+      </button>
+      <button class="nav-btn" data-section="data">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        Data & Export
+      </button>
+      <button class="nav-btn" data-section="advanced">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+        Advanced
+      </button>
+    </nav>
+
+    <!-- Content Sections -->
+    <main class="options-main">
+      <!-- General Section -->
+      <section id="section-general" class="options-section active">
+        <div class="section-header">
+          <h2>General Settings</h2>
+          <p>Configure basic extension behavior</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Backend Connection</h3>
+          <div class="setting-row">
+            <label for="api-url">API Base URL</label>
+            <input type="url" id="api-url" value="http://127.0.0.1:8000/api/v1" placeholder="http://localhost:8000/api/v1">
+            <span class="setting-help">The URL where the backend API is running</span>
+          </div>
+          <div class="setting-row">
+            <button id="btn-test-connection" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              Test Connection
+            </button>
+            <span id="connection-status" class="connection-status">Unknown</span>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Default Search Parameters</h3>
+          <div class="setting-row">
+            <label for="default-delay">Default Delay Between Requests (seconds)</label>
+            <input type="number" id="default-delay" value="2" min="0.5" max="30" step="0.5">
+          </div>
+          <div class="setting-row">
+            <label for="default-max-websites">Max Websites Per Job</label>
+            <input type="number" id="default-max-websites" value="50" min="1" max="500">
+          </div>
+          <div class="setting-row">
+            <label for="default-timeout">Website Research Timeout (seconds)</label>
+            <input type="number" id="default-timeout" value="30" min="5" max="300">
+          </div>
+          <div class="setting-row">
+            <label for="default-concurrent">Max Concurrent Requests</label>
+            <input type="number" id="default-concurrent" value="3" min="1" max="10">
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Default Extraction Options</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="default-fast-mode">
+            <span>Fast Mode (reduced delays)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="default-extract-email" checked>
+            <span>Extract Email Addresses</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="default-extract-phone" checked>
+            <span>Extract Phone Numbers</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="default-extract-latlng" checked>
+            <span>Extract Latitude/Longitude</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="default-duplicate-detection" checked>
+            <span>Enable Duplicate Detection</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- API Keys Section -->
+      <section id="section-api" class="options-section">
+        <div class="section-header">
+          <h2>API Keys</h2>
+          <p>Configure API keys for external services</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Google Maps Platform</h3>
+          <p class="setting-description">
+            Get your API key from <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a>.
+            Enable the following APIs:
+          </p>
+          <ul class="api-list">
+            <li>Places API (New) - Required for place search</li>
+            <li>Maps JavaScript API - Optional, for map features</li>
+            <li>Geocoding API - Optional, for address lookup</li>
+          </ul>
+          <div class="setting-row">
+            <label for="google-maps-key">Google Maps API Key</label>
+            <div class="input-with-toggle">
+              <input type="password" id="google-maps-key" placeholder="Enter your API key">
+              <button type="button" class="icon-btn" id="toggle-maps-key" title="Show/Hide">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <span class="setting-help">This key is stored locally and never shared</span>
+          </div>
+          <div class="setting-row">
+            <label for="google-places-key">Google Places API Key (Optional)</label>
+            <div class="input-with-toggle">
+              <input type="password" id="google-places-key" placeholder="Enter your Places API key (or leave blank to use Maps key)">
+              <button type="button" class="icon-btn" id="toggle-places-key" title="Show/Hide">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <span class="setting-help">Separate key for Places API if using different billing</span>
+          </div>
+          <div class="setting-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="use-places-new" checked>
+              <span>Use Places API (New) - Recommended</span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <button id="btn-test-google-api" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              Test Google API
+            </button>
+            <span id="google-api-status" class="connection-status">Not tested</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extraction Section -->
+      <section id="section-extraction" class="options-section">
+        <div class="section-header">
+          <h2>Extraction Settings</h2>
+          <p>Configure how business data is extracted</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Search Modes</h3>
+          <div class="mode-options">
+            <label class="mode-option">
+              <input type="radio" name="search-mode" value="normal" checked>
+              <div class="mode-card">
+                <h4>Normal Mode</h4>
+                <p>Balanced speed and reliability with standard delays</p>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="search-mode" value="fast">
+              <div class="mode-card">
+                <h4>Fast Mode</h4>
+                <p>Reduced delays for quicker results (may hit rate limits)</p>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="search-mode" value="custom">
+              <div class="mode-card">
+                <h4>Custom Mode</h4>
+                <p>Configure all parameters manually below</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-card" id="custom-mode-settings" style="display: none;">
+          <h3>Custom Mode Parameters</h3>
+          <div class="settings-grid">
+            <div class="setting-row">
+              <label for="custom-delay">Delay Between Requests (seconds)</label>
+              <input type="number" id="custom-delay" value="2" min="0.5" max="60" step="0.5">
+            </div>
+            <div class="setting-row">
+              <label for="custom-max-websites">Max Websites Per Job</label>
+              <input type="number" id="custom-max-websites" value="50" min="1" max="1000">
+            </div>
+            <div class="setting-row">
+              <label for="custom-timeout">Website Timeout (seconds)</label>
+              <input type="number" id="custom-timeout" value="30" min="5" max="300">
+            </div>
+            <div class="setting-row">
+              <label for="custom-concurrent">Max Concurrent Requests</label>
+              <input type="number" id="custom-concurrent" value="3" min="1" max="20">
+            </div>
+            <div class="setting-row">
+              <label for="custom-backoff">Backoff Factor</label>
+              <input type="number" id="custom-backoff" value="1" min="0.5" max="5" step="0.5">
+            </div>
+            <div class="setting-row">
+              <label for="custom-retries">Max Retries</label>
+              <input type="number" id="custom-retries" value="3" min="0" max="10">
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Extraction Options</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-email" checked>
+            <span>Extract email addresses from websites</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-phone" checked>
+            <span>Extract phone numbers from websites</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-latlng" checked>
+            <span>Extract latitude/longitude coordinates</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-hours" checked>
+            <span>Extract business hours</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-social" checked>
+            <span>Extract social media links</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="extract-category" checked>
+            <span>Extract business category</span>
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <h3>Duplicate Detection</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="enable-duplicate-detection" checked>
+            <span>Enable duplicate detection</span>
+          </label>
+          <div class="setting-row">
+            <label for="duplicate-threshold">Similarity Threshold (%)</label>
+            <input type="number" id="duplicate-threshold" value="85" min="50" max="100">
+            <span class="setting-help">Businesses with similar names above this threshold are considered duplicates</span>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="duplicate-same-place-id">
+            <span>Always treat same Place ID as duplicate</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Website Research Section -->
+      <section id="section-website" class="options-section">
+        <div class="section-header">
+          <h2>Website Research</h2>
+          <p>Configure how websites are crawled for contact information</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Crawling Behavior</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="respect-robots" checked>
+            <span>Respect robots.txt</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="follow-redirects" checked>
+            <span>Follow HTTP redirects</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="verify-ssl" checked>
+            <span>Verify SSL certificates</span>
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <h3>Request Limits</h3>
+          <div class="settings-grid">
+            <div class="setting-row">
+              <label for="max-pages-per-site">Max Pages Per Website</label>
+              <input type="number" id="max-pages-per-site" value="10" min="1" max="100">
+            </div>
+            <div class="setting-row">
+              <label for="request-delay">Delay Between Requests (ms)</label>
+              <input type="number" id="request-delay" value="2000" min="500" max="30000" step="500">
+            </div>
+            <div class="setting-row">
+              <label for="max-depth">Max Crawl Depth</label>
+              <input type="number" id="max-depth" value="2" min="1" max="5">
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Contact Page Detection</h3>
+          <p class="setting-description">Paths to check for contact information (one per line)</p>
+          <textarea id="contact-paths" rows="8" placeholder="/contact
+/contact-us
+/about
+/about-us
+/get-in-touch
+/reach-us
+/enquiry
+/support"></textarea>
+        </div>
+
+        <div class="settings-card">
+          <h3>User Agent</h3>
+          <div class="setting-row">
+            <label for="user-agent">Custom User Agent</label>
+            <input type="text" id="user-agent" value="BusinessResearchBot/1.0 (+https://example.com/bot)" placeholder="Enter custom user agent string">
+          </div>
+        </div>
+      </section>
+
+      <!-- Data & Export Section -->
+      <section id="section-data" class="options-section">
+        <div class="section-header">
+          <h2>Data Management & Export</h2>
+          <p>Configure data storage, retention, and export options</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Data Storage</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="auto-save-results" checked>
+            <span>Automatically save search results</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="save-raw-data">
+            <span>Save raw API responses (uses more storage)</span>
+          </label>
+          <div class="setting-row">
+            <label for="max-history-jobs">Max Search History Jobs</label>
+            <input type="number" id="max-history-jobs" value="100" min="10" max="1000">
+          </div>
+          <div class="setting-row">
+            <label for="auto-cleanup-days">Auto-cleanup After (days)</label>
+            <input type="number" id="auto-cleanup-days" value="90" min="7" max="365">
+            <span class="setting-help">0 to disable auto-cleanup</span>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Export Defaults</h3>
+          <div class="setting-row">
+            <label for="default-export-format">Default Export Format</label>
+            <select id="default-export-format">
+              <option value="csv">CSV (Comma Separated Values)</option>
+              <option value="excel">Excel (XLSX)</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="export-verified-only">
+            <span>Export only verified contacts by default</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="export-headers" checked>
+            <span>Include headers in exports</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="export-bom" checked>
+            <span>Add UTF-8 BOM for Excel compatibility</span>
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <h3>Export Fields</h3>
+          <p class="setting-description">Select default fields to include in exports</p>
+          <div class="field-groups">
+            <div class="field-group">
+              <h4>Basic Information</h4>
+              <label class="checkbox-label"><input type="checkbox" value="serial_number" checked><span>Serial Number</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="keyword" checked><span>Keyword</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="location" checked><span>Location</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="company_name" checked><span>Company Name</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="category" checked><span>Category</span></label>
+            </div>
+            <div class="field-group">
+              <h4>Contact Details</h4>
+              <label class="checkbox-label"><input type="checkbox" value="website" checked><span>Website</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="phone" checked><span>Phone</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="email" checked><span>Email</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="address" checked><span>Address</span></label>
+            </div>
+            <div class="field-group">
+              <h4>Metrics</h4>
+              <label class="checkbox-label"><input type="checkbox" value="rating" checked><span>Rating</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="reviews_count" checked><span>Reviews Count</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="hours" checked><span>Hours</span></label>
+            </div>
+            <div class="field-group">
+              <h4>Source & Verification</h4>
+              <label class="checkbox-label"><input type="checkbox" value="data_source" checked><span>Data Source</span></label>
+              <label class="checkbox-label"><input type="checkbox" value="verification_status" checked><span>Verification Status</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Data Actions</h3>
+          <div class="action-buttons">
+            <button id="btn-export-all-data" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export All Data
+            </button>
+            <button id="btn-clear-history" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear Search History
+            </button>
+            <button id="btn-clear-all-data" class="btn btn-danger">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear All Data
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Advanced Section -->
+      <section id="section-advanced" class="options-section">
+        <div class="section-header">
+          <h2>Advanced Settings</h2>
+          <p>Developer and advanced configuration options</p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Logging</h3>
+          <div class="setting-row">
+            <label for="log-level">Log Level</label>
+            <select id="log-level">
+              <option value="debug">Debug</option>
+              <option value="info" selected>Info</option>
+              <option value="warning">Warning</option>
+              <option value="error">Error</option>
+            </select>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="log-to-console" checked>
+            <span>Log to browser console</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="log-api-requests">
+            <span>Log API requests and responses</span>
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <h3>Performance</h3>
+          <div class="setting-row">
+            <label for="cache-ttl">Cache TTL (minutes)</label>
+            <input type="number" id="cache-ttl" value="30" min="1" max="1440">
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="enable-cache" checked>
+            <span>Enable response caching</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="compress-requests">
+            <span>Compress request payloads</span>
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <h3>Developer Options</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="dev-mode">
+            <span>Enable developer mode</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="mock-api">
+            <span>Use mock API responses (for testing)</span>
+          </label>
+          <div class="setting-row">
+            <button id="btn-open-devtools" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <path d="M8 21h8"></path>
+                <path d="M12 17v4"></path>
+              </svg>
+              Open DevTools
+            </button>
+            <button id="btn-view-logs" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              View Logs
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Reset & Backup</h3>
+          <div class="action-buttons">
+            <button id="btn-backup-settings" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Backup Settings
+            </button>
+            <button id="btn-restore-settings" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Restore Settings
+            </button>
+            <button id="btn-reset-all" class="btn btn-danger">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              Reset All Settings
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>About</h3>
+          <div class="about-info">
+            <p><strong>Business Research Assistant</strong> v1.0.0</p>
+            <p>A professional Chrome Extension for business research and data extraction.</p>
+            <p>Built with Chrome Extension Manifest V3, FastAPI, and SQLite.</p>
+            <div class="links">
+              <a href="#" target="_blank">Documentation</a>
+              <a href="#" target="_blank">GitHub</a>
+              <a href="#" target="_blank">Report Issue</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="options-footer">
+      <button id="btn-save-all" class="btn btn-primary btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        Save All Settings
+      </button>
+      <span id="save-status" class="save-status"></span>
+    </footer>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
