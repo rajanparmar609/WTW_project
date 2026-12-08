@@ -178,6 +178,10 @@ function renderTable() {
         ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(state.originName)}&destination=${encodeURIComponent(placeQuery)}`
         : null;
       const distText = computeDistanceText(b);
+      const distHtml =
+        !state.originCoords && b.latitude != null && b.longitude != null
+          ? `<button class="btn btn-outline btn-sm btn-row-origin" data-idx="${idx}" title="Use this place as starting point">Set Origin</button>`
+          : escapeHtml(distText);
       const rawPhone = b.phone || (b.phone_numbers && b.phone_numbers[0]) || '';
       const singlePhone = rawPhone ? String(rawPhone).split(/[;,]/)[0].trim() : '';
       const phoneHtml = singlePhone
@@ -203,7 +207,7 @@ function renderTable() {
           <td>${phoneHtml}</td>
           <td>${escapeHtml(b.email || 'Not available')}</td>
           <td title="${escapeHtml(addr)}">${escapeHtml(addr)}</td>
-          <td>${escapeHtml(distText)}</td>
+          <td>${distHtml}</td>
           <td>${escapeHtml(formatRating(b))}</td>
           <td>${b.reviews_count != null ? b.reviews_count : 0}</td>
           <td title="${escapeHtml(b.hours_text || 'Not available')}">${escapeHtml(b.hours_text || 'Not available')}</td>
@@ -217,6 +221,18 @@ function renderTable() {
     btn.addEventListener('click', () => {
       const place = rows[parseInt(btn.dataset.idx, 10)];
       if (place) showPlaceOnMap(place);
+    });
+  });
+
+  el.tableBody.querySelectorAll('.btn-row-origin').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const place = rows[parseInt(btn.dataset.idx, 10)];
+      if (place && place.latitude != null && place.longitude != null) {
+        state.originName = place.company_name || place.formatted_address || '';
+        state.originCoords = { lat: place.latitude, lng: place.longitude };
+        el.originInput.value = state.originName;
+        renderTable();
+      }
     });
   });
 }
